@@ -29,11 +29,12 @@ NON_TRAINING_MARKERS = ("refusal", "artifact_inference")
 
 _NUM = r"(\d+\.\d+)"
 SPAN_SENTENCE = re.compile(
-    rf"train loss {_NUM}–{_NUM}, validation loss {_NUM}–{_NUM}, perplexity {_NUM}–{_NUM}, "
-    rf"{_NUM}–{_NUM} s of training \(`wallSeconds`\) and {_NUM} GiB peak"
+    rf"train loss {_NUM}–{_NUM}, validation loss {_NUM}–{_NUM}, perplexity {_NUM}–{_NUM} and {_NUM} GiB peak"
 )
 # The METRICS key each span of the sentence quotes, in capture-group order; the last group is the single peak figure.
-SPANNED = ("trainLoss", "validationLoss", "validationPerplexity", "wallSeconds")
+# wallSeconds is not spanned (2026-12-03): it is clock time, and a passing run at 57.0 s fell outside the quoted
+# 51.5–56.7 s, so the prose now says "about a minute" instead of quoting a range that every new run can break.
+SPANNED = ("trainLoss", "validationLoss", "validationPerplexity")
 
 
 def _template_strings() -> list[str]:

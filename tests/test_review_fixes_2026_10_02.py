@@ -346,8 +346,10 @@ def test_tier_c_section_8_comparison_quotes_every_recorded_colab_t4_run():
     markdown = _markdown(E2E)
     assert "For comparison only: the recorded Kaggle T4 run" not in markdown
     for quoted in ("fifteen recorded Colab T4 runs", "train loss 3.2641–3.2665", "validation loss 3.2592–3.2640",
-                   "perplexity 26.03–26.15", "51.5–56.7 s of training", "`bf30dad` (blob `29f7d311`)"):
+                   "perplexity 26.03–26.15", "after about a minute of training", "`bf30dad` (blob `29f7d311`)"):
         assert quoted in markdown, quoted
+    # 2026-12-03: training time is no longer quoted as a range (a 57.0 s run fell outside 51.5–56.7 s).
+    assert "51.5–56.7 s of training" not in markdown
     # #92 (2026-11-19): the spans quoted before the 2026-11-15 run of blob 29f7d311 no longer covered every
     # recorded run, so they were widened; the old spans must not come back.
     for stale in ("nine recorded Colab T4 runs", "train loss 3.2646–3.2665", "validation loss 3.2604–3.2640",

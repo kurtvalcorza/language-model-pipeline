@@ -1,0 +1,69 @@
+{
+  "repo": "language-model-pipeline",
+  "sha": "86ab86d629577c141d6363a8b762e54cdfdeee23",
+  "notebook": "tutorials/language_model_finetuning_colab.ipynb",
+  "blob": "23025e44ff87a09d7aff6a827c443d7e355d910e",
+  "gpu": "T4",
+  "session": "suite-language-86ab86d-f19b",
+  "started_utc": "2026-12-03T06:00:34+00:00",
+  "runner": "Colab CLI `colab exec -f` on a fresh session (not a browser Run all)",
+  "overrides": [
+    {
+      "name": "USE_BYOD",
+      "from": "False",
+      "to": "True"
+    },
+    {
+      "name": "BYOD_PATH",
+      "from": "''",
+      "to": "'/etc'"
+    }
+  ],
+  "run_copy_blob": "4e56d8c67ec3b7077404f8191c09d94a21e1f664",
+  "run_copy_sha256": "ad64ee39534b095bfb435036d5760c4efb8a3c1cb0fb882ef4dec4d977ba6899",
+  "run_copy_note": "refusal run: the run copy is the committed notebook with the listed assignment overrides, cut immediately after the refusal cell and re-serialised (nbformat layout); input_unchanged compares against that copy",
+  "truncated_after_cell": "language_model_finetuning-12",
+  "refusal_cell_ref": "language_model_finetuning-12",
+  "refusal_cell_index": 5,
+  "cells_dropped": 23,
+  "code_cells_dropped": 10,
+  "original_sha256": "09065cf365b002aad0418bb5ba8211a168a9fd663e8b4920beacdd1db4fe49c2",
+  "status": "[suite-language-86ab86d-f19b] gpu-t4-s-usw1b0-yxhaa35kxesh | Hardware: T4 | Shape: Standard | Variant: GPU | Status: IDLE",
+  "exec_exit_code": 0,
+  "stopped": true,
+  "stop_verified": true,
+  "wall_s": 137.5,
+  "input_unchanged": true,
+  "executed_file": "language_model_finetuning_colab_86ab86d_colab-cli-t4_output.ipynb",
+  "log_cells": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "log_total": 5,
+  "code_cells": 5,
+  "executed_cells": 4,
+  "errors": [
+    {
+      "cell": "language_model_finetuning-12",
+      "ename": "InputRefused",
+      "evalue": "etc: BYOD requires train.jsonl at the top level of the folder or ZIP; found: nothing. Add it and run this cell again."
+    }
+  ],
+  "execution_counts": [],
+  "sequential": null,
+  "executed_sha256": "ecd8111cc3b41305dec7a3e8b4b603b29122a39c4b556ef9f8e3a5dea12ab3e3",
+  "log_sequential_complete": true,
+  "mode": "expect_refusal",
+  "refusal_line": "Refused: etc: BYOD requires train.jsonl at the top level of the folder or ZIP; found: nothing. Add it and run this cell again.",
+  "halting_cell_index": 5,
+  "halting_cell_id": "language_model_finetuning-12",
+  "error_cells": [
+    5
+  ],
+  "refusal_fail_reasons": [],
+  "refusal_ok": true,
+  "verdict": "PASS"
+}

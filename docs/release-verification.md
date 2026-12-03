@@ -295,6 +295,61 @@ Explanation from the #65 change: the extra optimizer step on the final window ch
 
 Evidence boundary: Colab CLI 0.7.5, fresh Colab Tesla T4, scripted sequential execution; not a browser `Run all`. Not exercised by these runs: an accepted BYOD input (REL12), a browser `Run all` of the interactive journeys (REL2), the optional Section 12 decoding activity, and every other open gate named in this file; these runs close none of them.
 
+### Hosted Colab T4 runs of blobs `53bb51c6` and `23025e44` (2026-12-03)
+
+All four runs used Colab CLI 0.8.0 (`colab exec -f`; the version is the one installed, not one recorded in `exec.log` or `run_summary.json`) on fresh Colab Tesla T4 sessions. Each notebook was fetched at the 40-character SHA and Git-blob verified. This is sequential CLI execution, not a browser `Run all`. Each `run_summary.json` records `verdict` `PASS`, `exec_exit_code` 0, `input_unchanged` true and `stop_verified` true (the VM was released), and the SHA-256 of each executed notebook equals the summary's `executed_sha256`. The refusal runs used the overrides `USE_BYOD` `False` → `True` and `BYOD_PATH` `''` → `'/etc'`. The suite cut each run copy right after the refusing cell `language_model_finetuning-12`, dropping 23 cells (10 of them code cells), which reproduces `Run all` stopping at the first error.
+
+| Run | Commit / blob | Wall | Result |
+|---|---|---:|---|
+| default, 05:24:01 UTC | `d82d5ed` (`main`) / `53bb51c6` | 344.6 s | **One pass, no restart, 0 errors**: 15/15 code cells; train loss 3.2656, validation loss 3.5010 → 3.2602, perplexity 26.05, `wallSeconds` 57.0, peak 0.66 GiB; reload reproduced (3.2633 vs 3.2602) |
+| refusal, 05:31:33 UTC | `d82d5ed` / `53bb51c6` | 134.1 s | **Refused as designed**: one `Refused:` line at `language_model_finetuning-12`, no traceback, earlier cells clean; run copy `d0c46cca…` (Git blob `10bb8237`) |
+| default, 05:53:50 UTC | `86ab86d` (PR #97) / `23025e44` | 311.1 s | **One pass, no restart, 0 errors**: 15/15 code cells; train loss 3.2669, validation loss 3.5010 → 3.2615, perplexity 26.09, `wallSeconds` 62.9, peak 0.66 GiB; reload reproduced (3.2642 vs 3.2615) |
+| refusal, 06:00:34 UTC | `86ab86d` / `23025e44` | 137.5 s | **Refused as designed**: one `Refused:` line at `language_model_finetuning-12`, no traceback, earlier cells clean; run copy `ad64ee39…` (Git blob `4e56d8c6`) |
+
+Both refusal runs printed the same line:
+
+```text
+Refused: etc: BYOD requires train.jsonl at the top level of the folder or ZIP; found: nothing. Add it and run this cell again.
+```
+
+Printed by the default run of `23025e44` (verbatim lines from the executed outputs):
+
+```text
+epoch 1: 48 optimizer steps | train loss 3.2669 | validation loss 3.2615
+validation loss base → adapted: 3.5010 → 3.2615 (change -0.2394 nats per supervised token; perplexity 33.1 → 26.1)
+PASS: fresh base + adapter reload from the verified snapshot; adapter weights present and active. Reloaded validation loss 3.2642 vs in-memory 3.2615 (|difference| 0.0027, tolerance 0.05): reproduced. Greedy 16-token openings: identical.
+Artifact: outputs/language_model_finetuning_adapter_bundle.zip (21.2 MB) SHA-256 360386e4d02402f77b48cd82e4d3b18f47de22340619e2d5f09e8fde71c5c77c
+{'verdict': 'not-measurable', 'answers_differ': '2 of 2', 'findings': 1}
+```
+
+**What changed between the blobs, and why there are two.** `53bb51c6` was the blob on `main` (#92). Its run trained in 57.0 s, outside the 51.5–56.7 s the Section 8 note then quoted, so the span test (#95) failed once that run's `exec.log` was committed.
+
+- **PR #97, commit `b0b23bf`:** the note stopped quoting training time as a range ("after about a minute of training"). The regenerated notebook is `23025e44`; only cell `language_model_finetuning-17` markdown and the recorded revision differ from `53bb51c6`.
+- **Commit `0be15fa`:** the first run of `23025e44` printed train loss 3.2669, above the quoted 3.2641–3.2665. The span test now checks the runs the note names (its fifteen runs at revisions `d185817` … `bf30dad`), not every later run. A new test keeps that stated count equal to the runs those revisions name.
+
+Both runs of the pipeline code are the same code: the base-model figures (validation loss 3.5010, perplexity 33.1) are identical, and the adapted figures differ by run-to-run noise, because training on the T4 is not bitwise reproducible across sessions.
+
+**Local-path redaction.** Local paths were replaced byte-wise by `<local-run-dir>` before the first commit (2 replacements in each `exec.log`, nothing else changed). Each executed notebook and run copy was checked against its `run_summary.json` before any edit.
+
+| File (under `docs/verification/2026-12-03-colab-t4/`) | Captured SHA-256 | Committed SHA-256 |
+|---|---|---|
+| `…-d82d5ed-default/language_model_finetuning_colab_d82d5ed_colab-cli-t4_default.ipynb` | `8168912497e920e365c6273ae939ac5dc494e37ea080f026ae072f07252c798e` | unchanged, no local path |
+| `…-d82d5ed-default/exec.log` | `a46704aa360da44f8b6988119f5026eb0d001c3c7b67d19b23349752b3510ee5` | `50b37599230a468555313148611494bb0d4547e915b897833150d285de01455a` (2 local-path replacements) |
+| `…-d82d5ed-default/run_summary.json` | `0e1f3f12072a3fd5d2843b99e7664bd8e08ccc1915beca5c010c812113c0300a` | unchanged, no local path |
+| `…-d82d5ed-refusal/language_model_finetuning_colab_d82d5ed_colab-cli-t4_refusal.ipynb` | `afba88b8374428968bea2b714046e8afa1eb710d6b585ce123817ceae494edc0` | unchanged, no local path |
+| `…-d82d5ed-refusal/exec.log` | `8f28d0a3f35213cca363fb66ad3ec292acb07bc89b1f7cb34b6c42fc98b0f6ba` | `6cdf441e72213e89a7d8c2202986d1430e7f64961f60ce385aa9325a0e65452b` (2 local-path replacements) |
+| `…-d82d5ed-refusal/run_summary.json` | `8a543873dfb475f163fc6f3b0b515a3102ea0b608d55a5f92f0aa7d9c212664c` | unchanged, no local path |
+| `…-d82d5ed-refusal/run_copy.ipynb` | `d0c46cca96e145db47a442c66d3cfd968ad5967f4634db45c67135a678465c99` | unchanged, no local path |
+| `…-86ab86d-default/language_model_finetuning_colab_86ab86d_colab-cli-t4_default.ipynb` | `791c4fea6e2d92c56a5d27b02c6da3be4478cb57822543d4f2ea11f691fe4e42` | unchanged, no local path |
+| `…-86ab86d-default/exec.log` | `160bae37ccb72bf80f9e58b1b908a94d53c32b40f46ca9f5ca0b254ca2b8a75e` | `32d32e237c44163a4a0cec98a6e1833b3a9628e34faa7625fcb8fe1157cec810` (2 local-path replacements) |
+| `…-86ab86d-default/run_summary.json` | `756615c2aeb68c753827ff8b2c7c0a8a29454229fb96396c3b4dc628304ce5f6` | unchanged, no local path |
+| `…-86ab86d-refusal/language_model_finetuning_colab_86ab86d_colab-cli-t4_refusal.ipynb` | `ecd8111cc3b41305dec7a3e8b4b603b29122a39c4b556ef9f8e3a5dea12ab3e3` | unchanged, no local path |
+| `…-86ab86d-refusal/exec.log` | `b5df60d879c96e7a18a8e2b6549212461445ba69c112482eee8b4735c14fdcc8` | `7f0edb3f4999672d93f1773e75d36013b62379b53afb609b85e4d8c88c0449a0` (2 local-path replacements) |
+| `…-86ab86d-refusal/run_summary.json` | `a208f8e7219e3e18f8b038aa3abf6f052d8e3383d8b9fa9876864057719dea22` | unchanged, no local path |
+| `…-86ab86d-refusal/run_copy.ipynb` | `ad64ee39534b095bfb435036d5760c4efb8a3c1cb0fb882ef4dec4d977ba6899` | unchanged, no local path |
+
+Evidence boundary: Colab CLI 0.8.0, fresh Colab Tesla T4, scripted sequential execution; not a browser `Run all`. Not exercised by these runs: an accepted BYOD input (REL12), a browser `Run all` of the interactive journeys (REL2), the optional Section 12 decoding activity, and every other open gate named in this file; these runs close none of them.
+
 ### Local-path redaction of earlier evidence (2026-10-22)
 
 The local run directory in these earlier committed evidence files was replaced by `<local-run-dir>/`, the
@@ -325,7 +380,7 @@ given beside it.
 
 ## Current status
 
-**Current status: Candidate.** The current blob `53bb51c6` (#92, code commit `8a91185` (squash of #93), regenerated in `b5ce8ab`: the Section 8 comparison note now quotes spans that cover all fifteen recorded Colab T4 runs, including the 2026-11-15 run of `29f7d311`; pipeline code unchanged, only prose and the recorded revision differ from `29f7d311`) has not yet run on hosted hardware, so every hosted gate is open for it: a hosted default-path run, the scripted DAT20 refusal, REL12 (a hosted BYOD run, one input accepted and one refused), REL2 (a browser `Run all`) and a hosted run of the optional Section 12 decoding activity. History (REL14): the previous blob `29f7d311` (the fix for #65: the training loop now takes an optimizer step on the final partial accumulation window of each epoch) passed its hosted default path (15/15 code cells, exit 0, 0 errors; `epoch 1: 48 optimizer steps`, where the old loop took 47) and its scripted DAT20 refusal (exactly one `Refused:` line, no traceback) on 2026-11-15 (`main` at `bf30dad`; Colab CLI 0.7.5, fresh Colab Tesla T4; `colab exec -f`, not a browser `Run all`). Still open for that blob: REL12 (a hosted BYOD run, one input accepted and one refused), REL2 (a browser `Run all`) and a hosted run of the optional Section 12 decoding activity. History (REL14): the previous blob `790df789` (`main` at `e7d3644`, after the 2026-11 lock upgrades) passed its default path (15 code cells, exit 0, 0 errors) and its scripted DAT20 refusal (exactly one `Refused:` line, no traceback) on a hosted Colab Tesla T4 on 2026-11-02 (Colab CLI `colab exec -f`, not a browser `Run all`); the fix changes only the training loop, not the refusal path.
+**Current status: Candidate.** The current blob `23025e44` (PR #97, regenerated in `86ab86d` from `b0b23bf`: the Section 8 note no longer quotes training time as a range; pipeline code unchanged from `29f7d311`) passed its hosted default path (15/15 code cells, exit 0, 0 errors; validation loss 3.5010 → 3.2615, reload reproduced) and its scripted DAT20 refusal (exactly one `Refused:` line at cell `language_model_finetuning-12`, no traceback, VM released) on 2026-12-03 (PR #97 head `86ab86d`; Colab CLI 0.8.0, fresh Colab Tesla T4; `colab exec -f`, not a browser `Run all`). Still open for this blob: REL12 (a hosted BYOD run, one input accepted and one refused), REL2 (a browser `Run all`) and a hosted run of the optional Section 12 decoding activity. History (REL14): the previous blob `53bb51c6` (#92, code commit `8a91185`, regenerated in `b5ce8ab`) passed the same two runs earlier on 2026-12-03 (`main` at `d82d5ed`). History (REL14): the previous blob `29f7d311` (the fix for #65: the training loop now takes an optimizer step on the final partial accumulation window of each epoch) passed its hosted default path (15/15 code cells, exit 0, 0 errors; `epoch 1: 48 optimizer steps`, where the old loop took 47) and its scripted DAT20 refusal (exactly one `Refused:` line, no traceback) on 2026-11-15 (`main` at `bf30dad`; Colab CLI 0.7.5, fresh Colab Tesla T4; `colab exec -f`, not a browser `Run all`). Still open for that blob: REL12 (a hosted BYOD run, one input accepted and one refused), REL2 (a browser `Run all`) and a hosted run of the optional Section 12 decoding activity. History (REL14): the previous blob `790df789` (`main` at `e7d3644`, after the 2026-11 lock upgrades) passed its default path (15 code cells, exit 0, 0 errors) and its scripted DAT20 refusal (exactly one `Refused:` line, no traceback) on a hosted Colab Tesla T4 on 2026-11-02 (Colab CLI `colab exec -f`, not a browser `Run all`); the fix changes only the training loop, not the refusal path.
 
 **Status on 2026-10-26 (final prose pass; history since the 2026-11 lock upgrades, REL14).** **Code commit `23ae24a`, notebook commit `fc30deb`.** The then-current blob of `tutorials/language_model_finetuning_colab.ipynb` was `eba2f1c07f0da28fe9485208436f0bb14b064220` (Candidate); its default path and, on a run copy with `RUN_DECODING_EXPERIMENT = True`, its optional Section 12 decoding activity each ran in one pass with no restart and 0 errors on fresh Colab Tesla T4s on 2026-10-26 (PR #84 head `0976b72`; Colab CLI sequential execution, 15/15 code cells each, default 255.6 s and activity 300.5 s; validation loss 3.5010 → 3.2603 / 3.2626, reload reproduced; see their rows under "Recorded executions"). The paths this blob's runs cover: the default path and the Section 12 decoding activity. Remaining gates then were REL12 (a hosted BYOD run, one input accepted and one refused) and REL2 (a browser `Run all`). Runs of earlier blobs are history (REL14). Kurt's 2026-10-26 ruling (then in force; superseded for the Section 8 comparison note by the owner decision of 2026-11-19, #92): fix only the prose rule breaks the final evidence flagged; recorded drift stays recorded, not fixed. Markdown only: the Section 12 answer no longer says sampled answers loop less and the Section 9 answer no longer predicts which prompts change. The runs of blob `0272ec08` and earlier blobs are history (REL14); the records below are kept.
 
